@@ -37,6 +37,9 @@ call usually means a lost customer.
   transcripts, says "one moment, let me check" during lookups, and hangs up after a goodbye.
 - **Never dead air.** If the AI fails, the caller hears an apology; if the call drops before anything happened,
   the caller gets a text back.
+- **Live transfer to the owner.** "Can I talk to Ramón?" or an emergency: Contesta checks the shop is open,
+  says it's connecting them, and hands the call to the owner's phone. If the owner doesn't pick up, the
+  call comes back to Contesta, which apologizes in the caller's language and takes a message.
 - **Rings the owner first (optional).** Point the number at `/forward`: the owner's phone rings for 15 seconds,
   and Contesta answers only if nobody picks up.
 - **Owner dashboard** at `/dashboard`: upcoming appointments, messages, and every call's transcript
@@ -72,7 +75,7 @@ Requires Node 20+.
 ```bash
 npm install
 cp .env.example .env      # set LLM_API_KEY (or LLM_API_KEY_FILE)
-npm test                  # 26 tests, no network needed
+npm test                  # 28 tests, no network needed
 npm run simulate          # talk to it by typing (uses the real model)
 npm start                 # server on http://localhost:8080
 ```
@@ -104,8 +107,8 @@ Edit `config/business.json`: name, address, hours, services (with prices and len
 
 ## Tests
 
-`npm test` runs 26 tests with a scripted model and a fixed clock: scheduling edge cases, bilingual booking,
-the yes-before-booking guard, cancel permissions, interruption, LLM failure, the full WebSocket call flow,
+`npm test` runs 28 tests with a scripted model and a fixed clock: scheduling edge cases, bilingual booking,
+the yes-before-booking guard, live transfer (open/closed/missed), cancel permissions, interruption, LLM failure, the full WebSocket call flow,
 TwiML, text-back on dropped calls, dashboard escaping, and Twilio signature checks.
 
 ## License
