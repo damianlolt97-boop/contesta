@@ -1,0 +1,19 @@
+{
+  "name": "contesta",
+  "version": "0.1.0",
+  "description": "Bilingual (Spanish/English) AI phone receptionist for small shops, built on Twilio ConversationRelay.",
+  "type": "module",
+  "main": "src/server.js",
+  "scripts": {
+    "start": "node src/server.js",
+    "simulate": "node scripts/simulate.js",
+    "test": "node --test test/"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "license": "MIT",
+  "dependencies": {
+    "ws": "^8.18.0"
+  }
+}
