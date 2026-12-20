@@ -1,0 +1,35 @@
+{
+  "_note": "FICTIONAL demo business. Replace with a real shop's details (with their permission) when deploying for a client.",
+  "name": "Sol Auto & Tire (demo)",
+  "nameSpoken": {
+    "en": "Sol Auto and Tire",
+    "es": "Sol Auto y Llantas"
+  },
+  "city": "Fresno, California",
+  "address": "123 Demo Street, Fresno, CA",
+  "timezone": "America/Los_Angeles",
+  "ownerName": "Ramón",
+  "hours": {
+    "mon": ["08:00", "18:00"],
+    "tue": ["08:00", "18:00"],
+    "wed": ["08:00", "18:00"],
+    "thu": ["08:00", "18:00"],
+    "fri": ["08:00", "18:00"],
+    "sat": ["09:00", "15:00"],
+    "sun": null
+  },
+  "slotMinutes": 30,
+  "bookingDaysAhead": 14,
+  "services": [
+    { "id": "tire-change", "en": "Tire change (per tire)", "es": "Cambio de llanta (por llanta)", "price": "$25", "minutes": 30 },
+    { "id": "flat-repair", "en": "Flat tire repair", "es": "Reparación de ponchadura", "price": "$20", "minutes": 30 },
+    { "id": "oil-change", "en": "Oil change", "es": "Cambio de aceite", "price": "from $49", "minutes": 30 },
+    { "id": "brakes", "en": "Brake inspection", "es": "Revisión de frenos", "price": "free", "minutes": 30 },
+    { "id": "alignment", "en": "Wheel alignment", "es": "Alineación", "price": "$79", "minutes": 60 }
+  ],
+  "faq": [
+    { "q": "Do you sell used tires?", "a": "Yes, used tires start at $40 installed, depending on size." },
+    { "q": "Do you take walk-ins?", "a": "Yes, but appointments get served first." },
+    { "q": "Payment", "a": "Cash, card, Zelle." }
+  ]
+}
