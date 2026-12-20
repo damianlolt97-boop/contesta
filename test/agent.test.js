@@ -108,6 +108,26 @@ test('availability returns full ranges and checks an exact time', async () => {
   assert.equal(r.requested_time.spoken, '9:30 AM');
 });
 
+test('transfer to owner: only when set up and the shop is open', async () => {
+  const transfer = { name: 'transfer_to_owner', args: { reason: 'wants Ramón' } };
+  const run = async (ownerNumber, clockFn) => {
+    const session = { callerPhone: '+1', lang: 'en', events: [], callSid: 'CA9' };
+    const llm = mockLlm([{ toolCalls: [transfer] }, { text: 'Connecting you now.' }]);
+    const agent = new Agent({ business, store: tempStore(), llm, session, clock: clockFn, ownerNumber });
+    await collect(agent.respond('Can I talk to Ramón?'));
+    return { session, result: JSON.parse(llm.calls[1].find((m) => m.role === 'tool').content) };
+  };
+  const open = await run('+15595550999', clock); // Monday 9:00 AM
+  assert.equal(open.result.transferring, true);
+  assert.equal(open.session.endRequested, 'transfer');
+  const noNumber = await run('', clock);
+  assert.equal(noNumber.result.transferring, false);
+  assert.ok(!noNumber.session.endRequested);
+  const closed = await run('+15595550999', () => new Date('2026-12-27T19:00:00Z')); // Sunday
+  assert.equal(closed.result.transferring, false);
+  assert.match(closed.result.reason, /closed/);
+});
+
 test('only the caller can cancel their own appointment', async () => {
   const store = tempStore();
   const mine = store.addBooking({ date: '2026-12-23', time: '11:00', minutes: 30, customerName: 'Ana', phone: '(559) 555-0103', service: 'Oil change' });

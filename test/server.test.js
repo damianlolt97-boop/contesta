@@ -133,6 +133,26 @@ test('connect-action texts back a caller who dropped before anything happened', 
   assert.ok(logs.some((l) => l.includes('[sms dry-run] to +15595550113') && l.includes('se cortó')));
 });
 
+test('a transfer hand-off rings the owner, and a missed transfer returns to the AI in Spanish', async () => {
+  process.env.SHOP_FORWARD_NUMBER = '+15595550999';
+  try {
+    const store = tempStore();
+    const { server, port } = await start(mockLlm([]), store);
+    store.upsertCall('CA14', { from: '+15595550114', language: 'es' });
+    const dial = await (await post(port, '/connect-action', {
+      CallSid: 'CA14', From: '+15595550114', SessionStatus: 'completed', HandoffData: JSON.stringify({ reason: 'transfer' }),
+    })).text();
+    assert.match(dial, /<Dial timeout="20" action="[^"]*\/after-transfer\?lang=es">\+15595550999<\/Dial>/);
+    const back = await (await post(port, '/after-transfer?lang=es', { CallSid: 'CA14', DialCallStatus: 'no-answer' })).text();
+    assert.match(back, /<ConversationRelay[^>]*welcomeGreeting="Ramón no pudo contestar/);
+    const answered = await (await post(port, '/after-transfer?lang=es', { CallSid: 'CA14', DialCallStatus: 'completed' })).text();
+    assert.match(answered, /<Hangup\/>/);
+    server.close();
+  } finally {
+    delete process.env.SHOP_FORWARD_NUMBER;
+  }
+});
+
 test('dashboard renders bookings and escapes HTML', async () => {
   const store = tempStore();
   store.addBooking({ date: '2026-12-22', time: '10:00', minutes: 30, customerName: '<script>x</script>', service: 'Oil change', phone: '+15595550199', status: 'confirmed' });
