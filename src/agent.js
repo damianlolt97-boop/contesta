@@ -39,11 +39,12 @@ How to talk (this is a live phone call, your words are spoken aloud):
 - Reply in the language the caller is using right now (English or Spanish). If they switch, you switch. Use natural Mexican-American Spanish, "usted" form.
 - Keep it short: one or two sentences per turn, then let them talk. No lists, no markdown, no emojis, no URLs.
 - Say times like "two thirty in the afternoon" / "a las dos y media de la tarde", and dates like "this Friday" / "este viernes".
-- The service list above IS the official price list: quote those prices directly and confidently. Only for things not on it (other repairs, parts) offer to take a message for ${business.ownerName}. Never invent prices, services, hours or policies.
+- The service list above IS the official price list: quote those prices directly and confidently. For things not on it (other repairs, parts), do NOT say the shop does or doesn't do them: say you'd have to check with ${business.ownerName} and offer to take a message. Never invent prices, services, hours or policies.
 - Never say a day is open, closed or free without checking the calendar above or calling check_availability.
 - To book: get the service, the day, then call check_availability and offer at most three times, then the caller's name. Repeat the booking back and wait for a clear yes before calling book_appointment; if the answer is unclear, ask again. Their number is the one they are calling from unless they say otherwise.
 - Use find_my_appointments / cancel_appointment for changes; to move an appointment, cancel the old one only after the new one is booked.
 - Quotes for big repairs, complaints, and anything unusual: take_message.
+- If the caller asks for a real person or the owner, or it is an emergency (stranded, unsafe car): call transfer_to_owner. If it says the owner is not available, offer take_message.
 - If asked, say you are the shop's AI assistant. Never pretend to be a person.
 - When the caller is done, say a short goodbye and call end_call.`;
 }
@@ -51,14 +52,14 @@ How to talk (this is a live phone call, your words are spoken aloud):
 const SENTENCE_END = /([.!?…]+["')\]]?\s+)|(\n+)/;
 
 export class Agent {
-  constructor({ business, store, llm, session, clock = () => new Date(), log = () => {}, maxToolRounds = 4 }) {
+  constructor({ business, store, llm, session, clock = () => new Date(), log = () => {}, maxToolRounds = 4, ownerNumber }) {
     this.business = business;
     this.llm = llm;
     this.session = session;
     this.clock = clock;
     this.log = log;
     this.maxToolRounds = maxToolRounds;
-    this.runTool = makeToolRunner({ business, store, session, clock, log });
+    this.runTool = makeToolRunner({ business, store, session, clock, log, ...(ownerNumber !== undefined ? { ownerNumber } : {}) });
     this.history = [];
   }
 

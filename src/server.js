@@ -2,6 +2,7 @@
 //   POST /voice           Twilio voice webhook: AI answers right away.
 //   POST /forward         Alternative webhook: ring the owner's phone first, AI answers if nobody picks up.
 //   POST /after-dial      (used by /forward)
+//   POST /after-transfer  (used when the AI transfers a caller to the owner)
 //   POST /connect-action  Twilio calls this when the AI conversation ends (text-back for dropped calls).
 //   WS   /relay           ConversationRelay WebSocket.
 //   GET  /dashboard       Owner dashboard (needs ?token= when DASHBOARD_TOKEN is set).
@@ -12,7 +13,7 @@ import { config } from './config.js';
 import { Store } from './store.js';
 import { makeLlm } from './llm.js';
 import { handleRelay } from './relay.js';
-import { relayTwiml, escapeXml } from './twiml.js';
+import { relayTwiml, escapeXml, missedTransferGreeting } from './twiml.js';
 import { renderDashboard } from './dashboard.js';
 import { localNow } from './schedule.js';
 import { sendSms } from './sms.js';
@@ -97,6 +98,12 @@ export function createServer({
           return xml(res, relayTwiml({ publicUrl: baseUrl(req), business }));
         }
 
+        if (url.pathname === '/after-transfer') {
+          if (params.DialCallStatus === 'completed') return xml(res, '<?xml version="1.0" encoding="UTF-8"?><Response><Hangup/></Response>');
+          const welcome = missedTransferGreeting(business, url.searchParams.get('lang'));
+          return xml(res, relayTwiml({ publicUrl: baseUrl(req), business, welcome }));
+        }
+
         if (url.pathname === '/connect-action') {
           const callSid = params.CallSid;
           const call = callSid ? store.getCall(callSid) : null;
@@ -106,6 +113,17 @@ export function createServer({
             || store.data.bookings.some((b) => b.callSid === callSid)
             || store.data.messages.some((m) => m.callSid === callSid);
           const caller = params.From || call?.from;
+          // The AI asked to hand the caller to the owner: ring them; if no answer, the AI comes back to take a message.
+          let handoff = {};
+          try { handoff = JSON.parse(params.HandoffData || '{}'); } catch { handoff = {}; }
+          const owner = process.env.SHOP_FORWARD_NUMBER;
+          if (handoff.reason === 'transfer' && owner) {
+            const timeout = Number(process.env.FORWARD_RING_SECONDS || 20);
+            return xml(res, `<?xml version="1.0" encoding="UTF-8"?>
+<Response>
+  <Dial timeout="${timeout}" action="${escapeXml(`${baseUrl(req)}/after-transfer?lang=${call?.language === 'es' ? 'es' : 'en'}`)}">${escapeXml(owner)}</Dial>
+</Response>`);
+          }
           // Dropped call or AI failure with nothing done: text the caller so the shop doesn't lose them.
           if (!didSomething && caller && ['completed', 'failed'].includes(params.SessionStatus)) {
             const es = call?.language === 'es';

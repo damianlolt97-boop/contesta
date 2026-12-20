@@ -16,7 +16,14 @@ export function greeting(business) {
   return `Thanks for calling ${en}. Para español, solo hable en español. How can I help you?`;
 }
 
-export function relayTwiml({ publicUrl, business, callerParams = {} }) {
+// Spoken when the AI comes back after the owner did not pick up a transfer.
+export function missedTransferGreeting(business, lang) {
+  return lang === 'es'
+    ? `${business.ownerName} no pudo contestar ahorita. Le tomo un mensaje y le regresa la llamada. ¿Cuál es su nombre?`
+    : `${business.ownerName} couldn't pick up right now. I'll take a message for a call back. What's your name?`;
+}
+
+export function relayTwiml({ publicUrl, business, callerParams = {}, welcome = greeting(business) }) {
   const wsUrl = publicUrl.replace(/^http/, 'ws') + '/relay';
   const action = publicUrl + '/connect-action';
   const { ttsProvider, enVoice, esVoice } = config.voice;
@@ -27,7 +34,7 @@ export function relayTwiml({ publicUrl, business, callerParams = {} }) {
   return `<?xml version="1.0" encoding="UTF-8"?>
 <Response>
   <Connect action="${escapeXml(action)}">
-    <ConversationRelay url="${escapeXml(wsUrl)}" welcomeGreeting="${escapeXml(greeting(business))}" language="en-US" transcriptionLanguage="multi" transcriptionProvider="Deepgram" speechModel="nova-3-general" interruptible="any" dtmfDetection="true">
+    <ConversationRelay url="${escapeXml(wsUrl)}" welcomeGreeting="${escapeXml(welcome)}" language="en-US" transcriptionLanguage="multi" transcriptionProvider="Deepgram" speechModel="nova-3-general" interruptible="any" dtmfDetection="true">
       <Language code="en-US" ttsProvider="${escapeXml(ttsProvider)}" voice="${escapeXml(enVoice)}"/>
       <Language code="es-US" ttsProvider="${escapeXml(ttsProvider)}" voice="${escapeXml(esVoice)}"/>
 ${params}

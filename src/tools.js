@@ -81,6 +81,17 @@ export const TOOL_DEFS = [
   {
     type: 'function',
     function: {
+      name: 'transfer_to_owner',
+      description: 'Connect the caller live to the owner, when they ask for a person/the owner or it is urgent. If the owner is not available, take a message instead.',
+      parameters: {
+        type: 'object',
+        properties: { reason: { type: 'string', description: 'Why, in a few words (for the owner).' } },
+      },
+    },
+  },
+  {
+    type: 'function',
+    function: {
       name: 'end_call',
       description: 'Hang up after saying goodbye, when the caller is done.',
       parameters: {
@@ -122,7 +133,9 @@ const fmt12 = (hhmm) => {
 };
 
 // session: { callerPhone, lang, callSid, endRequested, events[] }
-export function makeToolRunner({ business, store, session, clock = () => new Date(), log = () => {} }) {
+export function makeToolRunner({
+  business, store, session, clock = () => new Date(), log = () => {}, ownerNumber = process.env.SHOP_FORWARD_NUMBER,
+}) {
   const now = () => localNow(business.timezone, clock());
   const svc = (id) => business.services.find((s) => s.id === id);
 
@@ -130,7 +143,7 @@ export function makeToolRunner({ business, store, session, clock = () => new Dat
     check_availability({ date, service_id, time }) {
       const n = now();
       const d = resolveDate(date, n.date);
-      if (!d) return { error: `could not understand date "${date}"; use YYYY-MM-DD` };
+      if (!d) return { error: `could not work out the date from "${date}"`, do_this: 'use the calendar in your instructions; if still unsure, ask the caller which day they mean (in plain words, never mention formats)' };
       const minutes = serviceMinutes(business, service_id);
       const slots = openSlots(business, d, store.activeBookings(), n, minutes);
       const result = { date: d };
@@ -160,7 +173,7 @@ export function makeToolRunner({ business, store, session, clock = () => new Dat
       if (!service) return { error: `unknown service_id "${service_id}"`, valid: business.services.map((s) => s.id) };
       const d = resolveDate(date, n.date);
       const t = resolveTime(time);
-      if (!d || !t) return { error: 'need a valid date (YYYY-MM-DD) and time (HH:MM)' };
+      if (!d || !t) return { booked: false, error: 'date or time unclear', do_this: 'ask the caller to repeat the day and time in plain words (never mention formats), then try again' };
       const check = isBookable(business, d, t, service.minutes || 30, store.activeBookings(), n);
       if (!check.ok) {
         const alt = spreadSlots(openSlots(business, d, store.activeBookings(), n, service.minutes)).map(fmt12);
@@ -214,6 +227,17 @@ export function makeToolRunner({ business, store, session, clock = () => new Dat
       });
       session.events.push({ type: 'message', id: msg.id });
       return { saved: true, note: `the owner (${business.ownerName}) will see it` };
+    },
+
+    transfer_to_owner({ reason }) {
+      const n = now();
+      const hours = business.hours[n.weekday];
+      const openNow = hours && toMin(n.time) >= toMin(hours[0]) && toMin(n.time) < toMin(hours[1]);
+      if (!ownerNumber) return { transferring: false, reason: 'live transfer is not set up for this shop', do_this: 'offer to take a message (mark it urgent if it is)' };
+      if (!openNow) return { transferring: false, reason: 'the shop is closed right now', do_this: 'offer to take a message for when they open' };
+      session.endRequested = 'transfer';
+      session.events.push({ type: 'transfer', reason: reason || '' });
+      return { transferring: true, do_this: `say one short sentence: you are connecting them with ${business.ownerName} now` };
     },
 
     end_call({ reason }) {
